@@ -1,0 +1,44 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "evolution-api.fullname" . }}-postgres
+  labels:
+    app: {{ include "evolution-api.name" . }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "evolution-api.name" . }}
+      component: postgres
+  template:
+    metadata:
+      labels:
+        app: {{ include "evolution-api.name" . }}
+        component: postgres
+    spec:
+      securityContext:
+        fsGroup: 999
+      containers:
+        - name: postgres
+          image: "{{ .Values.postgres.image }}"
+          command: ["postgres", "-c", "max_connections=1000"]
+          securityContext:
+            runAsUser: 999
+            runAsGroup: 999
+          env:
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ include "evolution-api.fullname" . }}-secrets
+                  key: postgresPassword
+          ports:
+            - containerPort: 5432
+          volumeMounts:
+            - name: evolution-postgres
+              mountPath: /var/lib/postgresql/data
+          resources:
+            {{- toYaml .Values.postgres.resources | nindent 12 }}
+      volumes:
+        - name: evolution-postgres
+          persistentVolumeClaim:
+            claimName: {{ include "evolution-api.fullname" . }}-pvc-postgres

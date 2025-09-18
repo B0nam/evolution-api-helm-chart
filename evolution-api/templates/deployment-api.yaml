@@ -1,0 +1,38 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "evolution-api.fullname" . }}-api
+  labels:
+    app: {{ include "evolution-api.name" . }}
+spec:
+  replicas: {{ .Values.api.replicaCount }}
+  selector:
+    matchLabels:
+      app: {{ include "evolution-api.name" . }}
+      component: api
+  template:
+    metadata:
+      labels:
+        app: {{ include "evolution-api.name" . }}
+        component: api
+    spec:
+      containers:
+        - name: api
+          image: "{{ .Values.api.image.repository }}:{{ .Values.api.image.tag }}"
+          imagePullPolicy: {{ .Values.api.image.pullPolicy }}
+          ports:
+            - containerPort: {{ .Values.api.service.port }}
+          volumeMounts:
+            - name: evolution-instances
+              mountPath: /evolution/instances
+          envFrom:
+            - configMapRef:
+                name: {{ include "evolution-api.fullname" . }}-config
+            - secretRef:
+                name: {{ include "evolution-api.fullname" . }}-secrets
+          resources:
+            {{- toYaml .Values.api.resources | nindent 12 }}
+      volumes:
+        - name: evolution-instances
+          persistentVolumeClaim:
+            claimName: {{ include "evolution-api.fullname" . }}-pvc-instances

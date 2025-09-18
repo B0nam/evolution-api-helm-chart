@@ -1,0 +1,33 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "evolution-api.fullname" . }}-redis
+  labels:
+    app: {{ include "evolution-api.name" . }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: {{ include "evolution-api.name" . }}
+      component: redis
+  template:
+    metadata:
+      labels:
+        app: {{ include "evolution-api.name" . }}
+        component: redis
+    spec:
+      containers:
+        - name: redis
+          image: "{{ .Values.redis.image }}"
+          command: ["redis-server", "--port", "6379", "--appendonly", "yes"]
+          ports:
+            - containerPort: 6379
+          volumeMounts:
+            - name: evolution-redis
+              mountPath: /data
+          resources:
+            {{- toYaml .Values.redis.resources | nindent 12 }}
+      volumes:
+        - name: evolution-redis
+          persistentVolumeClaim:
+            claimName: {{ include "evolution-api.fullname" . }}-pvc-redis
